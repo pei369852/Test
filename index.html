@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>職場行為風格綜合評測</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; background-color: #f0f4f8; color: #2c3e50; line-height: 1.6; padding: 20px; margin: 0; }
+        .container { max-width: 850px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: #1a365d; margin-bottom: 10px; font-size: 2em; }
+        .description { text-align: center; color: #718096; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+        .question-block { margin-bottom: 30px; padding: 20px; background-color: #f7fafc; border-radius: 10px; border-left: 6px solid #3182ce; transition: all 0.3s ease; }
+        .question-text { font-size: 1.15em; font-weight: 600; margin-bottom: 15px; color: #2d3748; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .options label { display: flex; align-items: baseline; cursor: pointer; padding: 12px 15px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; transition: all 0.2s ease; }
+        .options label:hover { background-color: #ebf8ff; border-color: #90cdf4; }
+        input[type="radio"] { margin-right: 12px; transform: scale(1.2); cursor: pointer; }
+        .submit-btn { display: block; width: 100%; padding: 16px; font-size: 1.25em; font-weight: bold; color: #fff; background-color: #38a169; border: none; border-radius: 8px; cursor: pointer; margin-top: 40px; transition: background 0.3s; }
+        .submit-btn:hover { background-color: #2f855a; }
+        
+        /* 交卷成功畫面 */
+        #success-section { display: none; text-align: center; padding: 60px 20px; }
+        #success-section h2 { color: #27ae60; font-size: 2.5em; margin-bottom: 20px; }
+        #success-section p { font-size: 1.2em; color: #7f8c8d; }
+        .hidden-unlock { margin-top: 100px; color: #ecf0f1; cursor: pointer; font-size: 1.5em; opacity: 0.3; transition: opacity 0.3s; }
+        .hidden-unlock:hover { opacity: 1; }
+
+        /* 結果頁面 */
+        #result-section { display: none; }
+        .result-header { text-align: center; margin-bottom: 30px; }
+        .time-taken { font-size: 1.2em; color: #c53030; font-weight: bold; text-align: center; margin-bottom: 20px; padding: 15px; background: #fff5f5; border-radius: 8px; border: 1px solid #feb2b2;}
+        .lie-alert { display: none; background: #fffaf0; border-left: 6px solid #dd6b20; padding: 15px; margin-bottom: 20px; color: #c05621; font-weight: bold; border-radius: 4px; }
+        .chart-container { position: relative; height: 50vh; width: 100%; display: flex; justify-content: center; margin-bottom: 30px; }
+        
+        /* 特質解析區塊樣式 */
+        .analysis-box { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 25px; margin-bottom: 30px; }
+        .analysis-box h3 { color: #2c3e50; margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #3498db; padding-bottom: 10px; display: inline-block; }
+        .archetype-title { font-size: 1.4em; font-weight: bold; color: #e67e22; margin-bottom: 10px; }
+        .analysis-content { margin-bottom: 20px; color: #34495e; }
+        .interview-advice { background-color: #e8f4f8; padding: 15px; border-radius: 6px; border-left: 4px solid #3498db; font-weight: 600; color: #2980b9; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-section">
+    <h1>行為風格綜合評測</h1>
+    <div class="description">
+        本測驗旨在了解您的日常行為習慣，共有 30 個生活情境。<br>
+        請根據您**最真實、第一直覺**的做法進行選擇。本測驗無絕對對錯，請安心作答。
+    </div>
+    <form id="quiz-form">
+        <div id="questions-container"></div>
+        <button type="button" class="submit-btn" onclick="submitTest()">送出測驗</button>
+    </form>
+</div>
+
+<div class="container" id="success-section">
+    <h2>✅ 作答完畢，已完成測驗</h2>
+    <p>您的作答紀錄已儲存。請將設備交還給面試官，謝謝您的參與！</p>
+    <div class="hidden-unlock" onclick="unlockResults()" title="面試官解鎖">🔒</div>
+</div>
+
+<div class="container" id="result-section">
+    <div class="result-header">
+        <h2 style="color: #2b6cb0; font-size: 1.8em; margin-bottom: 5px;">📊 面試官專區：特質分析報告</h2>
+        <p style="color: #718096;">雷達圖與系統自動化人設解析</p>
+    </div>
+    
+    <div class="time-taken" id="time-display">作答時間：計算中...</div>
+    <div class="lie-alert" id="lie-display">🚨 系統警示：此候選人在多個情境中選擇了「過度完美」的選項，具有較高的防衛心或迎合傾向。建議面試時深入追問其真實失敗經驗。</div>
+    
+    <div class="analysis-box" id="analysis-display">
+        </div>
+
+    <div class="chart-container">
+        <canvas id="radarChart"></canvas>
+    </div>
+    
+    <button class="submit-btn" style="background-color:#3182ce;" onclick="location.reload()">重新測驗 (下一位)</button>
+</div>
+
+<script>
+    let startTime = Date.now();
+    let finalScores = {};
+    let finalTimeStr = "";
+
+    const questionsData = [
+        { q: "1. 買了需要自行組裝的複雜多層收納櫃，打開紙箱後你的第一步通常是？", options: [ { text: "A. 先把所有零件倒出來分類，清點數量與說明書完全相符才開始。", trait: "meticulous" }, { text: "B. 看一下完成圖，憑直覺直接開始組裝，卡關再看說明書。", trait: "none" }, { text: "C. 找朋友或家人來幫忙，大家一起拼湊。", trait: "none" }, { text: "D. 覺得有點麻煩，先放著等哪天心情好再來弄。", trait: "none" } ] },
+        { q: "2. 明天要出發去一個五天的海外旅行，關於「行李打包」，你最符合哪種描述？", options: [ { text: "A. 幾天前就列好詳細清單，出發前一晚逐一打勾確認。", trait: "meticulous" }, { text: "B. 出發前一晚憑感覺塞東西，漏帶了去當地買就好。", trait: "none" }, { text: "C. 幾天前就把行李箱攤開，想到什麼就丟什麼進去。", trait: "none" }, { text: "D. 出發當天早上才匆匆忙忙開始整理。", trait: "none" } ] },
+        { q: "3. 年底整理自己房間或辦公桌面時，你通常會怎麼做？", options: [ { text: "A. 有系統地進行，例如由上到下，將物品嚴格分類收納。", trait: "meticulous" }, { text: "B. 看到哪裡亂就先收哪裡，沒有特定的順序。", trait: "none" }, { text: "C. 只把表面弄整齊，抽屜裡面還是有點亂。", trait: "none" }, { text: "D. 邊整理邊看以前的舊東西，最後沒清掉多少。", trait: "none" } ] },
+        { q: "4. 和一群朋友聚餐，結帳時帳單有些複雜（有人單點、有人點套餐）。你會傾向怎麼處理？", options: [ { text: "A. 為了節省時間，直接總金額除以人數平分最快。", trait: "none" }, { text: "B. 拿出手機計算機，把每個人該付的金額精準算清楚。", trait: "accuracy" }, { text: "C. 先幫大家刷卡，事後讓大家憑感覺轉大約的錢給我。", trait: "none" }, { text: "D. 讓別人算，告訴我付多少就好。", trait: "none" } ] },
+        { q: "5. 照著食譜做一道從沒做過的甜點，食譜要求「砂糖 115 克」。你會？", options: [ { text: "A. 嚴格使用電子秤，精確測量到 115 克。", trait: "accuracy" }, { text: "B. 大概抓個份量就好，差一點點應該沒關係。", trait: "none" }, { text: "C. 邊做邊試味道，覺得不夠甜再加。", trait: "none" }, { text: "D. 覺得太麻煩，直接去買現成的比較快。", trait: "none" } ] },
+        { q: "6. 在網路上訂購機票或高鐵票時，你通常的習慣是？", options: [ { text: "A. 看好時間就火速結帳，怕票被搶光。", trait: "none" }, { text: "B. 結帳前，一定會反覆檢查姓名拼音、日期和時間至少兩次以上。", trait: "accuracy" }, { text: "C. 讓同行的人負責訂，我只負責付錢。", trait: "none" }, { text: "D. 訂完後才發現有錯，偶爾需要打客服修改。", trait: "none" } ] },
+        { q: "7. 原本計畫週末早上要去晨跑或運動，但一早醒來外面下著大雨。你會？", options: [ { text: "A. 覺得這是老天給的休息日，開心繼續睡覺。", trait: "none" }, { text: "B. 尋找室內替代方案（如居家訓練），堅持完成預定的運動時間。", trait: "discipline" }, { text: "C. 改成做個 5 分鐘拉筋，意思到了就好。", trait: "none" }, { text: "D. 問朋友還要不要動，朋友不動我也不動。", trait: "none" } ] },
+        { q: "8. 晚上在看一部非常精彩的影集，但明天一早有重要的事情要早起。你會？", options: [ { text: "A. 忍不住一集接一集看下去，熬夜到天亮再說。", trait: "none" }, { text: "B. 忍住好奇心，時間一到立刻關掉電視去睡覺。", trait: "discipline" }, { text: "C. 告訴自己「再看 10 分鐘」，結果不知不覺又看了一小時。", trait: "none" }, { text: "D. 直接去看網路上的結局劇透，看完就安心去睡。", trait: "none" } ] },
+        { q: "9. 最近設定了每個月要存一筆錢的目標，但逛街時看到一件極度心動但超出預算的商品。你會？", options: [ { text: "A. 先買下來，下個月再節省一點補回來。", trait: "none" }, { text: "B. 嚴格遵守預算紀律，果斷放棄不買。", trait: "discipline" }, { text: "C. 打電話問朋友意見，如果朋友勸敗我就買。", trait: "none" }, { text: "D. 動用其他的緊急預備金來買。", trait: "none" } ] },
+        { q: "10. 和朋友去玩密室逃脫或團體解謎遊戲時，你通常扮演什麼角色？", options: [ { text: "A. 自己走到角落默默解題，解開再告訴大家密碼。", trait: "none" }, { text: "B. 彙整大家的線索，與隊友討論並分配解題任務。", trait: "teamwork" }, { text: "C. 跟在旁邊看，別人要我幫忙出力時我再配合。", trait: "none" }, { text: "D. 堅持我的解法是對的，試圖說服大家聽我的。", trait: "none" } ] },
+        { q: "11. 你要搬家，幾位好朋友特地跑來幫忙。你會怎麼安排？", options: [ { text: "A. 自己悶頭狂搬，不好意思讓朋友太累。", trait: "none" }, { text: "B. 依據大家的能力分配工作，一起高效率完成。", trait: "teamwork" }, { text: "C. 讓朋友們自己看著辦，我在旁邊負責指揮。", trait: "none" }, { text: "D. 大家邊搬邊玩鬧，進度落後也沒關係。", trait: "none" } ] },
+        { q: "12. 朋友聚會玩一款新桌遊，有一位朋友一直搞不懂規則導致卡關。你會？", options: [ { text: "A. 覺得很不耐煩，提議換個簡單的遊戲玩。", trait: "none" }, { text: "B. 主動坐到他旁邊，用最簡單的白話文耐心帶著他玩。", trait: "teamwork" }, { text: "C. 坐在旁邊滑手機，等其他人把他教會再繼續。", trait: "none" }, { text: "D. 直接在遊戲裡針對他，讓他提早出局就不會卡關了。", trait: "none" } ] },
+        { q: "13. 去常去的餐廳吃飯，發現菜單多了一道名字奇特、從沒見過的「主廚創意料理」。你會？", options: [ { text: "A. 覺得很有趣，毫不猶豫點這道新菜來挑戰看看！", trait: "openness" }, { text: "B. 點平常最愛的那道安全牌，不想花錢踩雷。", trait: "none" }, { text: "C. 慫恿朋友點那道新菜，這樣我可以偷嚐一口。", trait: "none" }, { text: "D. 問服務生味道，但最後通常還是點熟悉的餐點。", trait: "none" } ] },
+        { q: "14. 每天通勤必經的道路突然封閉施工，必須改走一條你完全不熟悉的巷弄。你的反應是？", options: [ { text: "A. 覺得滿新鮮的，剛好可以探索一下沒走過的地方。", trait: "openness" }, { text: "B. 感到非常焦慮和煩躁，擔心會因此遲到。", trait: "none" }, { text: "C. 停在路邊打開導航，緊盯螢幕小心翼翼地走。", trait: "none" }, { text: "D. 乾脆請半天假回家，不想面對這種突發狀況。", trait: "none" } ] },
+        { q: "15. 手機跳出「系統更新」通知，這次是很大幅度的介面改版。你的習慣是？", options: [ { text: "A. 立刻按下更新！很期待體驗新介面和新功能。", trait: "openness" }, { text: "B. 先上網看有沒有災情，確認幾週後穩定了才更新。", trait: "none" }, { text: "C. 絕對不更新，因為我習慣現在的介面，不想重新適應。", trait: "none" }, { text: "D. 不管它，直到手機強迫我自動更新為止。", trait: "none" } ] },
+        { q: "16. 處理一件重要的事情到一半，電腦突然當機且尚未存檔。你的第一反應是？", options: [ { text: "A. 大發脾氣或非常沮喪，覺得今天全毀了。", trait: "none" }, { text: "B. 深呼吸，立刻回想剛才的進度並冷靜開始重做。", trait: "stress" }, { text: "C. 跑去跟朋友抱怨這台爛電腦。", trait: "none" }, { text: "D. 放著不管，先去喝杯咖啡逃避一下。", trait: "none" } ] },
+        { q: "17. 原本預定好要慶祝重要節日的熱門餐廳，當天突然打電話說因為管線問題取消訂位。你會？", options: [ { text: "A. 我完全不會有任何情緒波動，始終保持絕對的平和。", trait: "lie" }, { text: "B. 雖然有點失望，但立刻拿出手機快速尋找附近的替代方案。", trait: "stress" }, { text: "C. 在電話裡對著餐廳員工大發雷霆。", trait: "none" }, { text: "D. 覺得破壞了心情，乾脆直接回家不慶祝了。", trait: "none" } ] },
+        { q: "18. 在國外旅遊時，突然發現錢包不見了。你會怎麼處理？", options: [ { text: "A. 慌張大哭，完全不知道該怎麼辦。", trait: "none" }, { text: "B. 迅速冷靜下來，立刻打電話掛失信用卡並尋找當地警察局。", trait: "stress" }, { text: "C. 呆坐在原地，等同行的人幫我處理。", trait: "none" }, { text: "D. 不斷自責，導致接下來幾天的行程都悶悶不樂。", trait: "none" } ] },
+        { q: "19. 在朋友聚會中，有兩個人因為意見不合突然吵了起來，氣氛很僵。你會？", options: [ { text: "A. 假裝沒事繼續滑手機，不想捲入。", trait: "none" }, { text: "B. 主動介入打圓場，試著安撫雙方情緒並轉移話題。", trait: "communication" }, { text: "C. 直接選邊站，幫其中一個人說話。", trait: "none" }, { text: "D. 覺得很煩，找藉口提早離開。", trait: "none" } ] },
+        { q: "20. 你負責安排家族旅遊，但長輩跟年輕人想去的地點完全不同。你會？", options: [ { text: "A. 覺得太麻煩了，叫他們自己決定。", trait: "none" }, { text: "B. 積極居中協調，排一個有妥協但大家都能接受的行程。", trait: "communication" }, { text: "C. 照自己的意思排，不管他們抗議。", trait: "none" }, { text: "D. 只聽長輩的，年輕人就該配合。", trait: "none" } ] },
+        { q: "21. 朋友發了一段文字訊息給你，你看完覺得有點不舒服，似乎帶有指責。你會？", options: [ { text: "A. 立刻用更兇的文字回嗆對方。", trait: "none" }, { text: "B. 先不急著生氣，打電話或當面跟對方確認他真實的意思。", trait: "communication" }, { text: "C. 已讀不回，並在心裡對這個人扣分。", trait: "none" }, { text: "D. 把訊息截圖發給其他朋友，要大家評理。", trait: "none" } ] },
+        { q: "22. 在安靜的圖書館或辦公室，你不小心打翻了一大杯咖啡，弄髒了地板。你的反應是？", options: [ { text: "A. 我從來沒有發生過這種失誤，我做事絕對小心。", trait: "lie" }, { text: "B. 不慌不忙地去拿抹布和拖把，迅速安靜地清理乾淨。", trait: "composure" }, { text: "C. 非常慌張地一直說對不起，手忙腳亂。", trait: "none" }, { text: "D. 裝作沒事走開，等清潔人員來處理。", trait: "none" } ] },
+        { q: "23. 早上出門搭車發現大塞車，眼看即將錯過一場重要會議。在車上你會？", options: [ { text: "A. 一直看手錶、嘆氣，急得像熱鍋上的螞蟻。", trait: "none" }, { text: "B. 冷靜評估抵達時間，提前傳訊息告知主管，並在車上準備會議資料。", trait: "composure" }, { text: "C. 一直催促司機開快一點。", trait: "none" }, { text: "D. 覺得反正都遲到了，乾脆放慢腳步慢慢來。", trait: "none" } ] },
+        { q: "24. 參加一場活動，上台前發現麥克風突然沒聲音。你會？", options: [ { text: "A. 愣在台上不知所措，場面尷尬。", trait: "none" }, { text: "B. 微笑保持鎮定，並以較大音量繼續，同時示意工作人員處理。", trait: "composure" }, { text: "C. 明顯露出不悅的表情，抱怨設備很差。", trait: "none" }, { text: "D. 直接走下台，等設備修好再上去。", trait: "none" } ] },
+        { q: "25. 買東西結帳時，發現店員多找了你 500 元。你會？", options: [ { text: "A. 我這輩子從來沒有產生過任何一絲貪小便宜的念頭。", trait: "lie" }, { text: "B. 當下立刻主動退還給店員，因為不是自己的錢。", trait: "integrity" }, { text: "C. 覺得是店員自己不小心，默默收進口袋。", trait: "none" }, { text: "D. 猶豫一下，最後拿去捐款箱捐掉。", trait: "none" } ] },
+        { q: "26. 半夜開車回家，在一個完全沒車沒人的小路口遇到紅燈。你會？", options: [ { text: "A. 覺得沒關係，直接慢慢開過去。", trait: "none" }, { text: "B. 依然乖乖停下來，直到綠燈才放行。", trait: "integrity" }, { text: "C. 稍微減速看一下，沒警察就衝過去。", trait: "none" }, { text: "D. 停個三秒鐘，覺得意思到了就開走。", trait: "none" } ] },
+        { q: "27. 公司規定使用會議室必須先在系統登記。但你只需要用 5 分鐘講個電話。你會？", options: [ { text: "A. 看到沒人就直接進去用，覺得 5 分鐘沒差。", trait: "none" }, { text: "B. 依然按照規定，先在系統上登記這 5 分鐘的使用時間。", trait: "integrity" }, { text: "C. 站在會議室門口講，有人來再走。", trait: "none" }, { text: "D. 請同事幫我把風，有人來趕快通知我。", trait: "none" } ] },
+        { q: "28. 打算買一台價格較高的家電（如掃地機器人），你會如何決策？", options: [ { text: "A. 看廣告覺得哪個順眼就買哪個。", trait: "none" }, { text: "B. 上網搜集各家規格、比對優缺點與評價後，綜合分析再決定。", trait: "logical" }, { text: "C. 直接問店員推薦哪一台就買哪一台。", trait: "none" }, { text: "D. 哪一台打折最多就買哪一台。", trait: "none" } ] },
+        { q: "29. 在網路上看到一篇非常聳動、大家都在瘋傳的新聞標題。你的習慣是？", options: [ { text: "A. 立刻分享給所有親朋好友。", trait: "none" }, { text: "B. 保持懷疑，先去搜尋其他可信媒體的報導，交叉比對真實性。", trait: "logical" }, { text: "C. 只看標題不看內文，然後在底下跟著留言罵。", trait: "none" }, { text: "D. 對新聞完全沒興趣，直接滑掉。", trait: "none" } ] },
+        { q: "30. 玩遊戲或遇到生活中的難題卡關時，你通常會？", options: [ { text: "A. 不斷重複同樣的方法，期待奇蹟出現。", trait: "none" }, { text: "B. 停下來分析目前的線索，找出規律或根本原因，改變策略嘗試。", trait: "logical" }, { text: "C. 馬上上網查解答或問別人怎麼做。", trait: "none" }, { text: "D. 覺得太燒腦了，直接放棄不玩。", trait: "none" } ] }
+    ];
+
+    function renderQuestions() {
+        const container = document.getElementById('questions-container');
+        questionsData.forEach((item, index) => {
+            let html = `<div class="question-block">
+                            <div class="question-text">${item.q}</div>
+                            <div class="options">`;
+            item.options.forEach((opt, optIndex) => {
+                html += `<label><input type="radio" name="q${index}" value="${opt.trait}"> ${opt.text}</label>`;
+            });
+            html += `</div></div>`;
+            container.innerHTML += html;
+        });
+    }
+
+    function submitTest() {
+        const totalQuestions = questionsData.length;
+        let answered = 0;
+        
+        finalScores = { 
+            meticulous: 0, accuracy: 0, discipline: 0, teamwork: 0, 
+            openness: 0, stress: 0, communication: 0, composure: 0, 
+            integrity: 0, logical: 0, lie: 0 
+        };
+
+        for (let i = 0; i < totalQuestions; i++) {
+            const radios = document.getElementsByName(`q${i}`);
+            for (let radio of radios) {
+                if (radio.checked) {
+                    answered++;
+                    if (radio.value !== "none") finalScores[radio.value]++;
+                    break;
+                }
+            }
+        }
+
+        if (answered < totalQuestions) {
+            alert(`您還有 ${totalQuestions - answered} 題尚未作答，請完成後再送出！`);
+            return;
+        }
+
+        let endTime = Date.now();
+        let timeTakenSeconds = Math.floor((endTime - startTime) / 1000);
+        let minutes = Math.floor(timeTakenSeconds / 60);
+        let seconds = timeTakenSeconds % 60;
+        
+        let timeEval = "";
+        if (timeTakenSeconds < 60) timeEval = " (⚠️ 答題過快，可能未經仔細思考)";
+        else if (timeTakenSeconds > 480) timeEval = " (⚠️ 答題偏慢，可能有過度斟酌或猶豫傾向)";
+        else timeEval = " (✅ 答題時間合理，具備高參考價值)";
+        
+        finalTimeStr = `作答時間：${minutes} 分 ${seconds} 秒 ${timeEval}`;
+
+        document.getElementById('quiz-section').style.display = 'none';
+        document.getElementById('success-section').style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+
+    // 分析人設與職位適配度的邏輯
+    function analyzePersona(scores) {
+        let financeScore = scores.meticulous + scores.accuracy + scores.integrity + scores.discipline; // 滿分 12
+        let prScore = scores.openness + scores.communication + scores.stress; // 滿分 9
+        let logicScore = scores.logical + scores.discipline + scores.composure; // 滿分 9
+        
+        let archetype = "";
+        let description = "";
+        let advice = "";
+
+        if (financeScore >= 8) {
+            archetype = "🎯 【嚴謹守門員】（高度適配：財會、法務、行政）";
+            description = "此候選人的雷達圖在「謹慎條理」、「數字精準」與「規矩遵循」上呈現飽滿狀態。他們天生對細節敏感，能忍受繁瑣的流程，且重視正確性大於效率，非常符合您目前的「財會職位」需求。";
+            advice = "💡 建議追問：您在堅持公司規矩時，若遇到跨部門主管強烈要求「開後門通融」或「要求特急件處理」，您通常會如何應對？（測試其溝通彈性與底線）";
+        } else if (prScore >= 6 && financeScore <= 6) {
+            archetype = "🚀 【前線外交官】（高度適配：行銷、公關、業務）";
+            description = "此候選人的雷達圖在「彈性嘗試」、「溝通協調」突出，但在「謹慎、精準、規矩」方面出現凹陷。這代表他們靈活、外向、討厭死板的常規。他們是優秀的開創者，但若放在需要極度嚴謹的財會部門，可能會感到痛苦且容易粗心。";
+            advice = "💡 建議追問：財會工作有很大一部分是重複、枯燥且需要極度細心核對的，這似乎與您靈活的特質不同。您過去有處理過這類工作的經驗嗎？您如何克服無聊或粗心的問題？";
+        } else if (logicScore >= 6) {
+             archetype = "🧠 【冷靜分析師】（高度適配：專案管理、企劃、數據分析）";
+             description = "此候選人具備良好的邏輯洞察與高度自律，面對問題時傾向冷靜分析而非情緒化處理。他們能獨立完成複雜任務，能在混亂中理出頭緒。擔任財會人員具備一定潛力，特別適合成本分析或財務規劃。";
+             advice = "💡 建議追問：當您的分析結果或做法與團隊多數人不同，且大家都不願意聽您的理性分析時，您會怎麼處理這種人和問題？";
+        } else if (scores.teamwork + scores.communication >= 4) {
+             archetype = "🤝 【溫和協調者】（高度適配：人資、客服、團隊支援）";
+             description = "此候選人各項數值發展較為平均，但在「團隊合作」上特別突出。他們不喜歡強出頭，願意配合團隊，是團隊中很好的潤滑劑。但在需要強勢堅持原則（如財會嚴格審核把關）時，可能容易為了和氣而妥協。";
+             advice = "💡 建議追問：若主管交辦了一項您覺得有違規風險的帳務處理，為了團隊和氣與主管壓力，您會直接照做還是提出質疑？";
+        } else {
+             archetype = "⚖️ 【綜合型通才】（無強烈偏向）";
+             description = "此候選人的各項特質得分較為平均，雷達圖呈現均衡的多邊形。代表其具有一定的適應力，但也可能意味著在極端情境下沒有特別突出的行為慣性。建議透過面試深掘其實際專業能力。";
+             advice = "💡 建議追問：請分享一個您過去工作中，覺得最具挑戰性且完美解決的專案，藉此觀察其行為模式。";
+        }
+        
+        return { archetype, description, advice };
+    }
+
+    function unlockResults() {
+        let pwd = prompt("請輸入面試官解鎖密碼：(預設為 8888)");
+        
+        if (pwd === "8888") {
+            document.getElementById('success-section').style.display = 'none';
+            document.getElementById('result-section').style.display = 'block';
+            
+            document.getElementById('time-display').innerText = finalTimeStr;
+            if (finalScores.lie >= 2) {
+                document.getElementById('lie-display').style.display = 'block';
+            }
+
+            // 執行分析並將結果推送到 HTML
+            let analysis = analyzePersona(finalScores);
+            document.getElementById('analysis-display').innerHTML = `
+                <h3>📝 系統特質解析與職位適配度</h3>
+                <div class="archetype-title">${analysis.archetype}</div>
+                <div class="analysis-content">${analysis.description}</div>
+                <div class="interview-advice">${analysis.advice}</div>
+            `;
+
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['謹慎條理', '數字精準', '高度自律', '團隊合作', '彈性嘗試', '抗壓應變', '溝通協調', '沉著冷靜', '規矩遵循', '邏輯洞察'],
+                    datasets: [{
+                        label: '候選人特質傾向 (滿分3分)',
+                        data: [
+                            finalScores.meticulous, finalScores.accuracy, finalScores.discipline, 
+                            finalScores.teamwork, finalScores.openness, finalScores.stress, 
+                            finalScores.communication, finalScores.composure, finalScores.integrity, finalScores.logical
+                        ],
+                        backgroundColor: 'rgba(49, 130, 206, 0.25)',
+                        borderColor: 'rgba(49, 130, 206, 1)',
+                        pointBackgroundColor: 'rgba(43, 108, 176, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(43, 108, 176, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            angleLines: { display: true, color: 'rgba(0,0,0,0.1)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            pointLabels: { font: { size: 14, family: "'Microsoft JhengHei', sans-serif", weight: 'bold' }, color: '#2d3748' },
+                            suggestedMin: 0,
+                            suggestedMax: 3,
+                            ticks: { stepSize: 1, display: false }
+                        }
+                    },
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        } else {
+            alert("密碼錯誤，拒絕存取。");
+        }
+    }
+
+    window.onload = renderQuestions;
+</script>
+</body>
+</html>
